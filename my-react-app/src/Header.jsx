@@ -1,6 +1,13 @@
+import { Link } from "react-router-dom";
+
 function Header() {
   return (
-    <h1>This is Header Component</h1>
+    <header>
+      <nav>
+        <Link to="/">Login</Link> |{" "}
+        <Link to="/register">Register</Link>
+      </nav>
+    </header>
   );
 }
 
