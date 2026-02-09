@@ -5,111 +5,88 @@ const Registration = () => {
   const [form, setForm] = useState({
     name: "",
     email: "",
-    password: "",
-    confirmPassword: ""
+    password: ""
   });
 
-  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
 
   const handleChange = (e) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value
     });
-
-    setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
   };
 
-  const validate = () => {
-    const nextErrors = {};
-
-    if (!form.name.trim()) {
-      nextErrors.name = "Name is required.";
-    }
-
-    if (!form.email.trim()) {
-      nextErrors.email = "Email is required.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      nextErrors.email = "Enter valid email.";
-    }
-
-    if (!form.password.trim()) {
-      nextErrors.password = "Password is required.";
-    } else if (form.password.length < 6) {
-      nextErrors.password = "Password must be at least 6 characters.";
-    }
-
-    if (!form.confirmPassword.trim()) {
-      nextErrors.confirmPassword = "Confirm your password.";
-    } else if (form.confirmPassword !== form.password) {
-      nextErrors.confirmPassword = "Passwords do not match.";
-    }
-
-    return nextErrors;
-  };
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const nextErrors = validate();
-    setErrors(nextErrors);
+    try {
 
-    if (Object.keys(nextErrors).length > 0) return;
+      // Check existing email
+      const checkUser = await fetch(
+        `http://localhost:3001/users?email=${form.email}`
+      );
 
-    console.log("Registration Data:", form);
+      const userData = await checkUser.json();
+
+      if (userData.length > 0) {
+        setMessage("⚠ Email already exists");
+        return;
+      }
+
+      // Add new user
+      await fetch("http://localhost:3001/users", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(form)
+      });
+
+      setMessage("✅ Registration Successful");
+
+      setForm({
+        name: "",
+        email: "",
+        password: ""
+      });
+
+    } catch (error) {
+      setMessage("Server Error");
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <h2>Registration Form</h2>
+    <form onSubmit={handleSubmit}>
+      <h2>Register</h2>
 
-      <div>
-        <label>Name</label>
-        <input
-          type="text"
-          name="name"
-          value={form.name}
-          onChange={handleChange}
-        />
-        {errors.name && <div className="error">{errors.name}</div>}
-      </div>
+      <input
+        type="text"
+        name="name"
+        placeholder="Name"
+        value={form.name}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label>Email</label>
-        <input
-          type="text"
-          name="email"
-          value={form.email}
-          onChange={handleChange}
-        />
-        {errors.email && <div className="error">{errors.email}</div>}
-      </div>
+      <input
+        type="text"
+        name="email"
+        placeholder="Email"
+        value={form.email}
+        onChange={handleChange}
+      />
 
-      <div>
-        <label>Password</label>
-        <input
-          type="password"
-          name="password"
-          value={form.password}
-          onChange={handleChange}
-        />
-        {errors.password && <div className="error">{errors.password}</div>}
-      </div>
-
-      <div>
-        <label>Confirm Password</label>
-        <input
-          type="password"
-          name="confirmPassword"
-          value={form.confirmPassword}
-          onChange={handleChange}
-        />
-        {errors.confirmPassword && (
-          <div className="error">{errors.confirmPassword}</div>
-        )}
-      </div>
+      <input
+        type="password"
+        name="password"
+        placeholder="Password"
+        value={form.password}
+        onChange={handleChange}
+      />
 
       <button type="submit">Register</button>
+
+      <p>{message}</p>
     </form>
   );
 };
